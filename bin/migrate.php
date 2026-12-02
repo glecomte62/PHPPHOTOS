@@ -39,3 +39,7 @@ if (!$hasColumn('photos', 'views')) {
     Database::pdo()->exec('ALTER TABLE photos ADD COLUMN views INT UNSIGNED NOT NULL DEFAULT 0 AFTER lng, ADD COLUMN likes INT UNSIGNED NOT NULL DEFAULT 0 AFTER views');
     echo "OK photos.views et photos.likes ajoutées\n";
 }
+if (!$hasColumn('photos', 'copyident_id')) {
+    Database::pdo()->exec('ALTER TABLE photos ADD COLUMN copyident_id INT UNSIGNED NULL AFTER likes, ADD COLUMN copyident_error VARCHAR(255) NULL AFTER copyident_id');
+    echo "OK photos.copyident_id et photos.copyident_error ajoutées\n";
+}

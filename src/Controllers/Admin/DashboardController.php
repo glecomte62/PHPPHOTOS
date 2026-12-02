@@ -23,6 +23,10 @@ final class DashboardController extends AdminController
             'totals' => Photo::totals(),
             'pendingComments' => Comment::countPending(),
             'mostViewed' => Photo::popular('vues', 5),
+            'copyident' => Database::one(
+                'SELECT SUM(copyident_id IS NOT NULL) AS sent, SUM(copyident_id IS NULL AND copyident_error IS NULL) AS pending,
+                        SUM(copyident_id IS NULL AND copyident_error IS NOT NULL) AS failed FROM photos'
+            ),
             'limits' => [
                 'upload' => (string) ini_get('upload_max_filesize'),
                 'post' => (string) ini_get('post_max_size'),

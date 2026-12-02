@@ -1,4 +1,4 @@
-<?php /** @var array $counts @var list<array> $albums @var array $limits @var array $totals @var int $pendingComments @var list<array> $mostViewed */ ?>
+<?php /** @var array $counts @var list<array> $albums @var array $limits @var array $totals @var int $pendingComments @var list<array> $mostViewed @var array|null $copyident */ ?>
 <div class="toolbar">
   <h1>Tableau de bord</h1>
   <a class="btn" href="/admin/albums/new">Nouvel album</a>
@@ -38,4 +38,5 @@
 <?php else: ?>
 <p>Aucun album pour l'instant. Commencez par <a href="/admin/themes/new">créer un thème</a>.</p>
 <?php endif; ?>
+<p class="hint">Copyident (surveillance des droits) : <?= (int) ($copyident['sent'] ?? 0) ?> photo(s) envoyée(s), <?= (int) ($copyident['pending'] ?? 0) ?> en attente<?php if ((int) ($copyident['failed'] ?? 0) > 0): ?>, <?= (int) $copyident['failed'] ?> refusée(s) — voir storage/logs/copyident.log<?php endif; ?>.</p>
 <p class="hint">Limites du serveur : fichier <?= e($limits['upload']) ?>, requête <?= e($limits['post']) ?>, mémoire <?= e($limits['memory']) ?>.</p>

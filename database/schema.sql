@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS photos (
   lng DECIMAL(10,7) NULL,
   views INT UNSIGNED NOT NULL DEFAULT 0,
   likes INT UNSIGNED NOT NULL DEFAULT 0,
+  copyident_id INT UNSIGNED NULL,
+  copyident_error VARCHAR(255) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_album_position (album_id, position),
   KEY idx_album_hash (album_id, file_hash),
