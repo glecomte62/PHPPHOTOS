@@ -8,9 +8,9 @@ use App\Models\Photo;
 use App\Models\Setting;
 use App\Models\Tag;
 use App\Models\Theme;
-use App\Services\ExifReader;
 use App\Services\ImageException;
 use App\Services\ImageProcessor;
+use App\Services\PhotoImporter;
 use App\Services\TagList;
 
 final class PhotoController extends AdminController
@@ -40,56 +40,18 @@ final class PhotoController extends AdminController
             json_response(['error' => 'Seuls les fichiers JPEG sont acceptés.'], 415);
         }
 
-        $hash = (string) sha1_file($file['tmp_name']);
-        $title = self::titleFromFilename((string) $file['name']);
-        $exif = (new ExifReader())->read($file['tmp_name']);
-        $duplicate = Photo::findDuplicate($albumId, $hash, $title, $exif['taken_at']);
-        if ($duplicate !== null) {
-            @unlink($file['tmp_name']);
-            json_response(['duplicate' => true, 'id' => (int) $duplicate['id']]);
-        }
-
-        $key = bin2hex(random_bytes(12));
-        $dir = media_dir($key);
-
         try {
-            $size = (new ImageProcessor())->process($file['tmp_name'], $dir, $key, $exif['orientation']);
+            $result = (new PhotoImporter())->import($albumId, (string) $file['tmp_name'], (string) $file['name']);
         } catch (ImageException $e) {
-            @unlink($file['tmp_name']);
             json_response(['error' => $e->getMessage()], 422);
-        }
-
-        // Les mots-clés communs à tout l'album s'appliquent aussi aux nouvelles photos
-        $albumTags = Tag::commonToAlbum($albumId);
-
-        try {
-            $id = Photo::create([
-                'album_id' => $albumId,
-                'file_key' => $key,
-                'file_hash' => $hash,
-                'original_name' => original_filename((string) $file['name']),
-                'title' => $title,
-                'width' => $size['width'],
-                'height' => $size['height'],
-                'taken_at' => $exif['taken_at'],
-                'camera' => self::cut($exif['camera'], 100),
-                'lens' => self::cut($exif['lens'], 150),
-                'focal_length' => self::cut($exif['focal_length'], 20),
-                'aperture' => self::cut($exif['aperture'], 20),
-                'shutter' => self::cut($exif['shutter'], 20),
-                'iso' => $exif['iso'] !== null && $exif['iso'] >= 1 && $exif['iso'] <= 10_000_000 ? $exif['iso'] : null,
-                'lat' => $exif['lat'],
-                'lng' => $exif['lng'],
-            ]);
-        } catch (\Throwable $e) {
-            ImageProcessor::deleteVariants($dir, $key);
-            throw $e;
         } finally {
             @unlink($file['tmp_name']);
         }
-        if ($albumTags !== []) {
-            Tag::setForPhoto($id, $albumTags);
+        if ($result['duplicate']) {
+            json_response(['duplicate' => true, 'id' => $result['id']]);
         }
+        $id = $result['id'];
+        $albumTags = $result['tags'];
 
         json_response([
             'id' => $id,
@@ -224,17 +186,6 @@ final class PhotoController extends AdminController
         }
         flash($error ? 'error' : 'success', $message);
         redirect('/admin/albums/' . (int) $photo['album_id'] . '/photos#photo-' . (int) $photo['id']);
-    }
-
-    private static function titleFromFilename(string $name): string
-    {
-        $base = mb_scrub((string) pathinfo($name, PATHINFO_FILENAME), 'UTF-8');
-        return mb_substr(trim((string) preg_replace('/[_\-]+/', ' ', $base)), 0, 190);
-    }
-
-    private static function cut(?string $value, int $max): ?string
-    {
-        return $value === null ? null : mb_substr($value, 0, $max);
     }
 
     private static function uploadError(int $code): string
